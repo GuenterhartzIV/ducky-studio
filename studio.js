@@ -28,7 +28,7 @@ function setLayout(l,fromDevice){
 function label(kc) {
   if (kc === 0x5221) return "Fn";
   if (kc >= 0x5220 && kc < 0x5240) return "Fn" + (kc & 31);
-  if (kc >= 0x7700 && kc < 0x7780) return "M" + (kc - 0x7700);
+  if (kc >= 0x7700 && kc < 0x7780) return "M" + (kc - 0x76FF);
   if (kc >= 0x7E00 && kc <= 0x7E02) return "P" + (kc - 0x7DFF);
   if (kc === 0x7E03) return "P→";
   if (kc === 0x7E04) return "P←";
@@ -68,36 +68,47 @@ const NS = "http://www.w3.org/2000/svg";
     y += 1;
   }
   const pad = 0.05;
+  /* 3D-Kappe: dunkler Sockel (base), darauf die eingerückte Oberseite (cap) mit Glanz (gloss) */
+  const defs=document.createElementNS(NS,"defs");
+  defs.innerHTML='<linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".55" stop-color="#fff" stop-opacity=".04"/><stop offset="1" stop-color="#000" stop-opacity=".08"/></linearGradient>';
+  svg.append(defs);
+  const shape=(k,l,t,r,b,rx)=>{
+    let el;
+    if (k.iso) {
+      el = document.createElementNS(NS, "path");
+      const x0 = k.x - 0.25 + l, x1 = k.x + l, x2 = k.x + k.w - r, y0 = k.y + t, y1 = k.y + 1 - (b - pad), y2 = k.y + 2 - b;
+      el.setAttribute("d", `M${x0},${y0} H${x2} V${y2} H${x1} V${y1} H${x0} Z`);
+    } else {
+      el = document.createElementNS(NS, "rect");
+      el.setAttribute("x", k.x + l); el.setAttribute("y", k.y + t);
+      el.setAttribute("width", k.w - l - r); el.setAttribute("height", k.h - t - b);
+      el.setAttribute("rx", rx);
+    }
+    return el;
+  };
+  const FL=.115, FT=.075, FB=.17;   /* Einzug der Oberseite: Seiten, oben, unten */
   for (const k of keys) {
     const g = document.createElementNS(NS, "g");
     g.setAttribute("class", "key");
-    let cap;
-    if (k.iso) {
-      cap = document.createElementNS(NS, "path");
-      const x0 = k.x - 0.25 + pad, x1 = k.x + pad, x2 = k.x + k.w - pad, y0 = k.y + pad, y1 = k.y + 1, y2 = k.y + 2 - pad;
-      cap.setAttribute("d", `M${x0},${y0} H${x2} V${y2} H${x1} V${y1} H${x0} Z`);
-    } else {
-      cap = document.createElementNS(NS, "rect");
-      cap.setAttribute("x", k.x + pad); cap.setAttribute("y", k.y + pad);
-      cap.setAttribute("width", k.w - 2 * pad); cap.setAttribute("height", k.h - 2 * pad);
-      cap.setAttribute("rx", 0.08);
-    }
-    cap.setAttribute("class", "cap");
+    const base = shape(k, pad, pad, pad, pad, .1); base.setAttribute("class", "base");
+    const cap = shape(k, FL, FT, FL, FB, .07); cap.setAttribute("class", "cap");
+    const gloss = shape(k, FL, FT, FL, FB, .07); gloss.setAttribute("class", "gloss"); gloss.setAttribute("fill", "url(#gloss)");
+    const mid = k.y + (FT + (k.iso ? 1 : k.h) - FB) / 2;
     const txt = document.createElementNS(NS, "text");
-    txt.setAttribute("x", k.x + k.w/2); txt.setAttribute("y", k.y + k.h/2);
+    txt.setAttribute("x", k.x + k.w/2); txt.setAttribute("y", mid);
     const pos=document.createElementNS(NS,"text");
     pos.setAttribute("class","pos");
-    pos.setAttribute("x",k.x+k.w/2); pos.setAttribute("y",k.y+.77);
+    pos.setAttribute("x",k.x+k.w/2); pos.setAttribute("y",mid+.24);
     pos.textContent=k.r+","+k.c;
     k.pos=pos;
     g.setAttribute("tabindex","0");g.setAttribute("role","button");
     g.addEventListener("keydown",ev=>{
       if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();act(k,ev)}
     });
-    g.append(cap, txt,pos);
+    g.append(base, cap, gloss, txt, pos);
     svg.append(g);
-    Object.assign(k, {el: g, cap, txt});
-    g.addEventListener("pointerdown", ev => { ev.preventDefault(); painting = screen==="rgb"; if(painting&&tool==="paint"&&!ev.ctrlKey)pushLight(); act(k, ev); });
+    Object.assign(k, {el: g, cap, base, txt});
+    g.addEventListener("pointerdown", ev => { if (ev.button === 2) return; ev.preventDefault(); painting = screen==="rgb"; if(painting&&tool==="paint"&&!ev.ctrlKey)pushLight(); act(k, ev); });
     g.addEventListener("pointerenter", ev => { if (painting) act(k, ev); });
   }
   window.addEventListener("pointerup", () => { if (painting) { painting = false; flush(); } });
@@ -117,7 +128,7 @@ function redraw(k) {
     const special=(r===0&&c===0)||key.iso;
     const shade=special?"#459f92":(r===4||key.w>1||c===14||c===13)?"#454b56":"#30353d";
     const fill=screen==="rgb"?hex(rgb):screen==="test"&&down.has(key)?"#5ce1c3":screen==="test"&&seen.has(key)?"#4d658c":shade;
-    key.cap.setAttribute("fill",fill);
+    key.cap.setAttribute("fill",fill);key.base.setAttribute("fill",fill);
     const [red,green,blue]=unhex(fill);
     const light=red*.299+green*.587+blue*.114<160;
     key.txt.setAttribute("class",light?"light":"");
@@ -499,7 +510,7 @@ function setMode(m){
 }
 modes.forEach((b,i)=>b.onclick=()=>setMode(i+1));
 setMode(1);
-for(let i=0;i<16;i++) byId("slot").add(new Option("M"+i,i));
+for(let i=0;i<16;i++) byId("slot").add(new Option("Makro "+(i+1),i));
 function enableStudio(ok){
   ready=ok;
   for(const id of ["apply","stop","resetKey"])byId(id).disabled=!ok;
@@ -550,13 +561,22 @@ async function detectStudio(){
   }
   bank=await readBank();
   enableStudio(true);
-  for(let i=0;i<16;i++)byId("slot").options[i].text="M"+i+(bank[i].length?" · belegt":"");
+  nameSlots();
   loadSlot();
 }
 function showMemory(){
   const used=bank?bank.reduce((sum,slot)=>sum+slot.length+1,0):0;
   byId("memory").value=used;
-  byId("memoryText").textContent=bank?used+" / 1.024 Bytes · "+(1024-used)+" frei · M"+byId("slot").value+" belegt "+(bank[+byId("slot").value].length+1)+" Bytes":"Makrospeicher · 1.024 Bytes";
+  byId("memoryText").textContent=bank?used+" / 1.024 Bytes · "+(1024-used)+" frei · Makro "+(+byId("slot").value+1)+" belegt "+(bank[+byId("slot").value].length+1)+" Bytes":"Makrospeicher · 1.024 Bytes";
+}
+/* Makroliste: Nummer und Anfang des Inhalts statt „M0 · belegt“ */
+function nameSlots(){
+  for(let i=0;i<16;i++){
+    const a=bank?.[i]||[];let t="leer";
+    if(a.length){try{t=a[0]===1&&a[1]===5?decodeParts(a.slice(4)).filter(Boolean).join(" … ").replace(/\s+/g," ").trim():"VIA-Makro"}catch{t="belegt"}
+      if(!t)t="belegt"; if(t.length>24)t=t.slice(0,23)+"…"}
+    byId("slot").options[i].text="Makro "+(i+1)+" · "+t;
+  }
 }
 function loadSlot(){
   showMemory();
@@ -725,7 +745,7 @@ byId("preview").onclick=()=>{
 async function assign(reset){
   if(!ready||!target)return tell("Zuerst eine Taste auswählen.");
   const {r,c}=target, layer=+byId("layer").value, id=+byId("slot").value;
-  const pos=[layer,r,c];
+  const pos=[layer,r,c], lname=byId("layer").selectedOptions[0].text;
   const panel=byId("mac");
   panel.inert=true; svg.inert=true;
   try{
@@ -735,19 +755,19 @@ async function assign(reset){
     const prevKey="ducky-prev-"+profile+"-"+pos.join(",");
     let saved=null;try{saved=JSON.parse(localStorage.getItem(prevKey))}catch{}
     if(reset){
-      if(old<0x7700||old>=0x7710)throw Error("Hier ist kein Makro zugewiesen (Ebene "+layer+"). Ist oben die richtige Ebene gewählt?");
+      if(old<0x7700||old>=0x7710)throw Error("Hier ist kein Makro zugewiesen ("+lname+"). Ist oben bei „Auslösen mit“ das Richtige gewählt?");
       if(Number.isInteger(saved)){
-        if(!confirm("Ebene "+layer+": die vorherige Belegung „"+codeName(saved)+"“ wiederherstellen?"))return;
+        if(!confirm(lname+": die vorherige Belegung „"+codeName(saved)+"“ wiederherstellen?"))return;
         await checked([5,...pos,saved>>8,saved&255]);
         await checked([SET,0,5]);
       }else{
-        if(!confirm("Die vorherige Belegung ist auf diesem Gerät nicht bekannt. Auf die Werksbelegung der Ebene "+layer+" zurücksetzen?"))return;
+        if(!confirm("Die vorherige Belegung ist auf diesem Gerät nicht bekannt. Auf die Werksbelegung zurücksetzen ("+lname+")?"))return;
         await checked([SET,0,6,...pos]);
       }
       try{localStorage.removeItem(prevKey)}catch{}
     }else{
       if(old===41 || (old>=0x5220 && old<0x5240))throw Error("Esc und Ebenenwechsel bleiben frei.");
-      if(!confirm("Ebene "+layer+" · "+byId("choice").textContent+" ersetzen ("+(label(old)||"Code "+old)+") und M"+id+" zuweisen?"+(bank[id].length?" Der bisherige Inhalt von M"+id+" wird für alle Belegungen ersetzt.":"")))return;
+      if(!confirm(lname+" · "+byId("choice").textContent+" ersetzen ("+(label(old)||"Code "+old)+") und Makro "+(id+1)+" zuweisen?"+(bank[id].length?" Der bisherige Inhalt von Makro "+(id+1)+" wird für alle Belegungen ersetzt.":"")))return;
       if(JSON.stringify(await readBank())!==JSON.stringify(bank))throw Error("Makros wurden extern geändert. Bitte neu verbinden.");
       while(data.length<1024)data.push(0);
       for(let off=0;off<1024;off+=26){
@@ -825,7 +845,7 @@ function palette(name){
     Erweitert:"Bei Doppelfunktionen gilt links Antippen und rechts Halten. „Einmal“ wirkt auf die nächste Taste.",
     Ebenen:"Transparent übernimmt die untere Ebene. TT schaltet nach fünf schnellen Tipps um.",
     Profile:"Profile brauchen DK-C0.07 (One 3 SF), Profil 4 bis 8 und „zurück“ DK-C0.09. Jedes Profil hat eigene Belegung, Farben und Licht; Makros sind gemeinsam. Am besten auf die Fn-Ebene legen.",
-    Makros:"M0 bis M15 weisen vorhandene Makros zu. Inhalte im Bereich Makros bearbeiten.",
+    Makros:"M1 bis M16 weisen vorhandene Makros zu. Inhalte im Bereich Makros bearbeiten.",
     Maus:"Mausfunktionen brauchen DK-C0.06 (One 3 SF). Maus↑↓←→ bewegt den Zeiger, Langsam/Mittel/Schnell gelten beim Halten."
   })[name]||"Oben eine Taste wählen, unten die neue Funktion anklicken.";
 }
@@ -837,7 +857,7 @@ const PROFILE_TAGS=["#ff3b30","#34c759","#2f6bff","#ffc800","#00dcff","#ff2fc8",
 const pget=(k,f)=>{try{return JSON.parse(localStorage.getItem("studio."+k))??f}catch{return f}};
 const pput=(k,v)=>{try{localStorage.setItem("studio."+k,JSON.stringify(v))}catch{}};
 const profileName=i=>(i+1)+((pget("name"+i,"")||"").trim()?" · "+pget("name"+i,"").trim():"");
-function showProfile(n){profile=n;[...byId("profiles").querySelectorAll("button[data-p]")].forEach(b=>b.classList.toggle("active",+b.dataset.p===n))}
+function showProfile(n){profile=n;byId("macProfile").value=n;[...byId("profiles").querySelectorAll("button[data-p]")].forEach(b=>b.classList.toggle("active",+b.dataset.p===n))}
 function buildProfiles(){
   const bar=byId("profiles"), list=byId("profileNames"), can=dev&&fwLevel>=9;
   bar.querySelectorAll("button").forEach(b=>b.remove());
@@ -858,6 +878,8 @@ function buildProfiles(){
     }
     list.append(row);
   }
+  const mp=byId("macProfile");mp.replaceChildren(...Array.from({length:profileCount},(_,i)=>new Option(profileName(i),i)));
+  mp.disabled=!(dev&&fwLevel>=7);
   if(can&&profileCount<profileMax){const add=makeButton("+",bar,addProfile);add.title="Neues Profil anlegen (Kopie des aktiven)"}
   const addB=byId("addProfile");
   addB.hidden=!can;addB.disabled=!can||profileCount>=profileMax;
@@ -887,6 +909,7 @@ async function removeProfile(){
   }catch(e){notifyChange("Profil nicht entfernt · "+e.message,true)}
 }
 byId("addProfile").onclick=addProfile;
+byId("macProfile").onchange=async e=>{await switchProfile(+e.target.value);e.target.value=profile};
 buildProfiles();
 async function switchProfile(n){
   if(!dev||n===profile)return;

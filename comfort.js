@@ -41,7 +41,7 @@
     const frame=new Uint8Array(engine.memory.buffer,ptr,225);
     for(const k of keys){
       const i=(k.r*15+k.c)*3,r=frame[i],g=frame[i+1],b=frame[i+2];
-      k.cap.setAttribute("fill","rgb("+r+","+g+","+b+")");
+      k.cap.setAttribute("fill","rgb("+r+","+g+","+b+")");k.base.setAttribute("fill","rgb("+r+","+g+","+b+")");
       k.txt.setAttribute("class",r*.299+g*.587+b*.114<160?"light":"");
     }
   }
@@ -77,7 +77,7 @@
   const put=(k,v)=>{try{localStorage.setItem("studio."+k,JSON.stringify(v))}catch{}};
   if(!api)return;
   if(!api.preferences)return;
-  $("appPrefs").hidden=false;
+  $("appPrefs").hidden=false;$("updates").hidden=false;
   const status=$("updateState"),day=86400000;
   async function history(){
     const rows=await api.history();
@@ -114,7 +114,7 @@
     $("releaseNotes").textContent=release.notes;
     $("downloadApp").textContent=downloaded?(config.installer?"Installieren":"Im Ordner anzeigen"):"Herunterladen";
   }
-  $("updateBanner").onclick=()=>{$("settings").click();$("appPrefs").scrollIntoView()};
+  $("updateBanner").onclick=()=>{$("settings").click();$("updates").scrollIntoView()};
   $("later").onclick=()=>{put("later",Date.now()+day);hide();status.textContent="Erinnerung morgen"};
   $("skipRelease").onclick=()=>{put("skip",release.version);hide();status.textContent="Version übersprungen"};
   api.onProgress(p=>$("downloadProgress").value=p);
@@ -150,3 +150,4 @@
   function schedule(){if($("autoCheck").checked&&Date.now()-get("last",0)>=day)run("check",false)}
   prefs().then(()=>{date();schedule();setInterval(schedule,3600000)}).catch(e=>status.textContent=e.message);
 })();
+

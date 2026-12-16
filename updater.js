@@ -9,7 +9,7 @@ if(window.studioDesktop){
     say("Sicherung geprüft und abgelegt unter "+path);
     return path;
   };
-  byId("desktopTools").hidden=false;
+  byId("desktopTools").hidden=false;byId("updates").hidden=false;
   byId("backupFolder").onclick=()=>api.folder();
   byId("fwOpen").onclick=()=>dialog.showModal();
   byId("fwClose").onclick=()=>dialog.close();
