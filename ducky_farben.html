@@ -38,6 +38,11 @@
   .row + .row { margin-top: 12px; }
   input[type=color] { width: 54px; height: 38px; border: 1px solid var(--line); border-radius: 8px;
                       background: none; padding: 2px; cursor: pointer; }
+  .picker { align-items: stretch; }
+  #pickSV { width: 240px; height: 150px; border-radius: 8px; border: 1px solid var(--line); cursor: crosshair; }
+  #pickV { writing-mode: vertical-lr; direction: rtl; width: 22px; height: 150px; accent-color: var(--accent); }
+  .pickFields { display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
+  .pickFields input { width: 78px; margin-left: 4px; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; font: inherit; }
   .swatch { width: 30px; height: 30px; border-radius: 7px; border: 1px solid #0007; cursor: pointer; }
   input[type=range] { width: 220px; accent-color: var(--accent); }
   .hint { color: var(--muted); font-size: 13px; margin-top: 12px; }
@@ -185,8 +190,18 @@
     <div class="card">
       <h2>Farbe</h2>
       <div class="row">
-        <input type="color" id="color" value="#ff2a2a">
+        <input type="color" id="color" value="#ff2a2a" title="Aktuelle Farbe">
         <div id="swatches" class="row"></div>
+      </div>
+      <div class="row picker">
+        <canvas id="pickSV" width="240" height="150" title="Farbton und Sättigung"></canvas>
+        <input type="range" id="pickV" min="0" max="100" value="100" orient="vertical" title="Helligkeit der Farbe">
+        <div class="pickFields">
+          <label>Hex <input id="pickHex" maxlength="7" value="#ff2a2a"></label>
+          <label>R <input id="pickR" type="number" min="0" max="255"></label>
+          <label>G <input id="pickG" type="number" min="0" max="255"></label>
+          <label>B <input id="pickB" type="number" min="0" max="255"></label>
+        </div>
       </div>
       <div class="row">
         <button id="toolPaint" class="active">Pinsel</button>
@@ -203,6 +218,16 @@
       <h2>Beleuchtung</h2>
       <div class="row">
         <label class="switch"><input type="checkbox" id="perkey"> Eigene Farben anzeigen</label>
+      </div>
+      <div class="row">
+        <span>Effekt</span>
+        <select id="effect"></select>
+      </div>
+      <div class="row" id="fxOpts">
+        <span>Tempo</span>
+        <input type="range" id="speed" min="0" max="255" value="128" style="width:140px">
+        <span>Grundfarbe</span>
+        <input type="color" id="fxColor" value="#ff0000" style="width:44px;height:30px">
       </div>
       <div class="row">
         <span>Helligkeit</span>
@@ -371,13 +396,52 @@ function redraw(k) {
 
 /* ---------- Werkzeuge ---------- */
 const colorIn = document.getElementById("color");
+/* Großer Farbwähler: Feld = Farbton (waagrecht) und Sättigung (senkrecht), Regler = Helligkeit */
+const pick={h:0,s:1,v:1}, svc=document.getElementById("pickSV");
+function drawSV(){
+  const g=svc.getContext("2d"),W=svc.width,H=svc.height;
+  const hz=g.createLinearGradient(0,0,W,0);
+  for(let i=0;i<=6;i++)hz.addColorStop(i/6,`hsl(${i*60},100%,50%)`);
+  g.fillStyle=hz;g.fillRect(0,0,W,H);
+  const vt=g.createLinearGradient(0,0,0,H);vt.addColorStop(0,"rgba(255,255,255,0)");vt.addColorStop(1,"rgba(255,255,255,1)");
+  g.fillStyle=vt;g.fillRect(0,0,W,H);
+  const x=pick.h/360*W,y=(1-pick.s)*H;
+  g.strokeStyle="#000";g.lineWidth=3;g.beginPath();g.arc(x,y,6,0,7);g.stroke();
+  g.strokeStyle="#fff";g.lineWidth=1.5;g.beginPath();g.arc(x,y,6,0,7);g.stroke();
+}
+function pickToInputs(){
+  const rgb=hsv(pick.h,pick.s,pick.v),hx=hex(rgb);
+  colorIn.value=hx;
+  document.getElementById("pickHex").value=hx;
+  ["pickR","pickG","pickB"].forEach((id,i)=>document.getElementById(id).value=rgb[i]);
+  document.getElementById("pickV").value=Math.round(pick.v*100);
+  drawSV();
+}
+function fromRgb(rgb){
+  const [r,g,b]=rgb.map(x=>x/255),mx=Math.max(r,g,b),d=mx-Math.min(r,g,b);
+  let h=0;if(d){h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;if(h<0)h+=360}
+  if(d)pick.h=h; pick.s=mx?d/mx:pick.s; pick.v=mx; pickToInputs();
+}
+function svAt(ev){
+  const r=svc.getBoundingClientRect();
+  pick.h=Math.min(359.9,Math.max(0,(ev.clientX-r.left)/r.width*360));
+  pick.s=1-Math.min(1,Math.max(0,(ev.clientY-r.top)/r.height));
+  if(pick.v<.05)pick.v=1;
+  pickToInputs(); setTool("paint");
+}
+svc.addEventListener("pointerdown",ev=>{svc.setPointerCapture(ev.pointerId);svAt(ev)});
+svc.addEventListener("pointermove",ev=>{if(ev.buttons)svAt(ev)});
+document.getElementById("pickV").oninput=ev=>{pick.v=ev.target.value/100;pickToInputs()};
+document.getElementById("pickHex").onchange=ev=>{let v=ev.target.value.trim();if(!v.startsWith("#"))v="#"+v;if(/^#[0-9a-f]{6}$/i.test(v))fromRgb(unhex(v));else pickToInputs()};
+for(const id of ["pickR","pickG","pickB"])document.getElementById(id).onchange=()=>fromRgb(["pickR","pickG","pickB"].map(i=>Math.max(0,Math.min(255,+document.getElementById(i).value|0))));
+colorIn.addEventListener("input",()=>fromRgb(unhex(colorIn.value)));
 function act(k, ev) {
   if(screen==="map"){focusKey=k; updateMap(); return}
   if(screen==="test"){if(!dev){seen.add(k);showTest()}return}
   if(screen==="mac"){chooseKey(k); return}
   if(screen!=="rgb")return;
   if (ev.ctrlKey) { selected.has(k) ? selected.delete(k) : selected.add(k); redraw(k); redraw(); return; }
-  if (tool === "pick") { colorIn.value = hex(colors[k.r][k.c]); setTool("paint"); return; }
+  if (tool === "pick") { fromRgb(colors[k.r][k.c]); setTool("paint"); return; }
   setColor(k, unhex(colorIn.value));
 }
 function setColor(k, rgb) {
@@ -400,7 +464,7 @@ const SW = ["#ff2a2a","#ff8a00","#ffd400","#3ddc5a","#00d5ff","#2a5bff","#9b4dff
 for (const s of SW) {
   const d = document.createElement("div");
   d.className = "swatch"; d.style.background = s; d.title = s;
-  d.onclick = () => { colorIn.value = s; setTool("paint"); };
+  d.onclick = () => { fromRgb(unhex(s)); setTool("paint"); };
   document.getElementById("swatches").append(d);
 }
 function allDirty() { for (let r = 0; r < ROWS; r++) dirtyRows.add(r); redraw(); flush(); }
@@ -456,7 +520,7 @@ function request(bytes) {
 const SET = 0x07, GET = 0x08, SAVE = 0x09;
 let baseline=null, saveTimer=null, lightJobs=Promise.resolve(), revision=0;
 function lightSnapshot(){
-  return JSON.stringify([colors,+byId("bright").value,byId("perkey").checked]);
+  return JSON.stringify([colors,+byId("bright").value,byId("effect").value,byId("speed").value,byId("fxColor").value]);
 }
 function queueLight(task){
   const device=dev;
@@ -534,15 +598,19 @@ async function readAll() {
   const e = await request([GET, 3, 2]);
   document.getElementById("bright").value = b[3];
   document.getElementById("brightVal").textContent = b[3];
-  document.getElementById("perkey").checked = e[3] === 45;
+  const sp = await request([GET, 3, 3]);
+  const co = await request([GET, 3, 4]);
   lastEffect = e[3] === 45 ? 1 : e[3];
+  showEffect(e[3]);
+  document.getElementById("speed").value = sp[3];
+  document.getElementById("fxColor").value = hsToHex(co[3], co[4]);
   lightHistory.length=0; byId("lightUndo").disabled=true;
   redraw();
 }
 
 /* ---------- Rückgängig für Farben und Licht ---------- */
 const lightHistory=[];
-function lightState(){return {colors:colors.map(r=>r.map(c=>c.slice())),bright:+byId("bright").value,perkey:byId("perkey").checked}}
+function lightState(){return {colors:colors.map(r=>r.map(c=>c.slice())),bright:+byId("bright").value,effect:+byId("effect").value,speed:+byId("speed").value,fx:byId("fxColor").value}}
 function pushLight(){
   const st=lightState(), top=lightHistory.at(-1);
   if(top&&JSON.stringify(top)===JSON.stringify(st))return;
@@ -558,7 +626,7 @@ function undoLight(){
   if(!st)return;
   st.colors.forEach((row,r)=>row.forEach((c,i)=>colors[r][i]=c.slice()));
   byId("bright").value=st.bright;byId("brightVal").textContent=st.bright;
-  byId("perkey").checked=st.perkey;
+  showEffect(st.effect);byId("speed").value=st.speed;byId("fxColor").value=st.fx;
   redraw();
   const device=dev;
   queueLight(async()=>{
@@ -570,7 +638,9 @@ function undoLight(){
         await checked(msg);
       }
     await checked([SET,3,1,st.bright]);
-    await checked([SET,3,2,st.perkey?45:lastEffect]);
+    await checked([SET,3,2,st.effect]);
+    await checked([SET,3,3,st.speed]);
+    await checked([SET,3,4,...hexToHs(st.fx)]);
   });
 }
 document.getElementById("lightUndo").onclick=undoLight;
@@ -584,10 +654,36 @@ document.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("pointe
 document.getElementById("bright").addEventListener("pointerdown",pushLight);
 document.getElementById("bright").addEventListener("keydown",pushLight);
 document.getElementById("perkey").addEventListener("click",pushLight,true);
+for(const id of ["effect","speed","fxColor"]){const el=document.getElementById(id);el.addEventListener("pointerdown",pushLight);el.addEventListener("keydown",pushLight)}
 
 let lastEffect = 1;
+const EFFECTS=[["Ruhig",[[1,"Einfarbig"],[2,"Sondertasten andersfarbig"],[3,"Verlauf oben–unten"],[4,"Verlauf links–rechts"],[5,"Atmen"],[25,"Farbatmen"],[0,"Aus"]]],
+ ["Regenbogen",[[12,"Farbwechsel (alle)"],[13,"Regenbogen links–rechts"],[14,"Regenbogen oben–unten"],[15,"Regenbogen-Pfeil"],[16,"Regenbogen von innen"],[17,"Regenbogen von innen, doppelt"],[18,"Regenbogen-Windrad"],[19,"Regenbogen-Spirale"],[20,"Leuchtfeuer"],[21,"Regenbogen-Leuchtfeuer"],[22,"Doppel-Windrad"],[26,"Farbpendel"],[27,"Farbwelle"]]],
+ ["Bänder und Spiralen",[[6,"Lichtband (Farbe)"],[7,"Lichtband (Helligkeit)"],[8,"Windrad (Farbe)"],[9,"Windrad (Helligkeit)"],[10,"Spirale (Farbe)"],[11,"Spirale (Helligkeit)"]]],
+ ["Tropfen und Pixel",[[23,"Regentropfen"],[24,"Bunte Regentropfen"],[28,"Pixelregen"],[29,"Pixelfluss"],[30,"Pixel-Fraktal"],[32,"Digitaler Regen"]]],
+ ["Beim Tippen",[[31,"Tipp-Heatmap"],[33,"Aufleuchten"],[34,"Farbwechsel"],[35,"Welle"],[36,"Welle mehrfach"],[37,"Kreuz"],[38,"Kreuz mehrfach"],[39,"Nexus"],[40,"Nexus mehrfach"],[41,"Spritzer"],[42,"Spritzer mehrfach"],[43,"Spritzer einfarbig"],[44,"Spritzer einfarbig, mehrfach"]]],
+ ["Eigene",[[45,"Eigene Farben je Taste"]]]];
+for(const [g,list] of EFFECTS){const og=document.createElement("optgroup");og.label=g;for(const [v,n] of list)og.append(new Option(n,v));document.getElementById("effect").append(og)}
+function hexToHs(hex){
+  const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255),mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;
+  let h=0;if(d){h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h/=6;if(h<0)h+=1}
+  return [Math.round(h*255)&255,mx?Math.round(d/mx*255):0];
+}
+function hsToHex(h,s){return "#"+hsv(h/255*360,s/255,1).map(x=>x.toString(16).padStart(2,"0")).join("")}
+function showEffect(e){
+  document.getElementById("effect").value=e;
+  document.getElementById("perkey").checked=e===45;
+  document.getElementById("fxOpts").style.opacity=e===45||e===0?.45:1;
+}
+document.getElementById("effect").onchange=ev=>{
+  const e=+ev.target.value; if(e!==45)lastEffect=e; showEffect(e);
+  queueLight(()=>checked([SET,3,2,e]));
+};
+document.getElementById("speed").oninput=ev=>{const v=+ev.target.value;queueLight(()=>checked([SET,3,3,v]))};
+document.getElementById("fxColor").oninput=ev=>{const [h,s]=hexToHs(ev.target.value);queueLight(()=>checked([SET,3,4,h,s]))};
 document.getElementById("perkey").onchange=ev=>{
   const effect=ev.target.checked?45:lastEffect;
+  showEffect(effect);
   queueLight(()=>checked([SET,3,2,effect]));
 };
 document.getElementById("bright").oninput=ev=>{
@@ -596,9 +692,13 @@ document.getElementById("bright").oninput=ev=>{
   queueLight(()=>checked([SET,3,1,v]));
 };
 
-async function connect() {
+const isStudioDev=d=>d.vendorId===0x3233&&d.productId===0x5311&&d.collections.some(c=>c.usagePage===0xFF60&&c.usage===0x61);
+let connecting=false;
+async function connect(given) {
+  if(connecting||dev)return;
+  connecting=true;
   try {
-    const list = await navigator.hid.requestDevice({filters: [{vendorId: 0x3233, productId: 0x5311, usagePage: 0xFF60, usage: 0x61}]});
+    const list = given?[given]:await navigator.hid.requestDevice({filters: [{vendorId: 0x3233, productId: 0x5311, usagePage: 0xFF60, usage: 0x61}]});
     if (!list.length) return;
     document.querySelector("main").inert=true;
     byId("connect").disabled=true;
@@ -614,13 +714,21 @@ async function connect() {
     document.getElementById("connect").textContent = "Verbunden";
     document.getElementById("connect").disabled = true;
   } catch (e) { dev = null; byId("connect").disabled=false; enableStudio(false); status("Fehler: " + e.message, "err"); }
-  finally { document.querySelector("main").inert=false; }
+  finally { connecting=false; document.querySelector("main").inert=false; }
+}
+/* Genau eine bekannte Tastatur: ohne Klick verbinden. Bei mehreren entscheidet der Nutzer. */
+async function autoConnect(){
+  if(dev||connecting||!("hid" in navigator))return;
+  const found=(await navigator.hid.getDevices()).filter(isStudioDev);
+  if(found.length===1)connect(found[0]);
+  else if(found.length>1)status("Mehrere Tastaturen gefunden · Bitte „Tastatur verbinden“ wählen");
 }
 if (!("hid" in navigator)) {
   document.getElementById("nohid").style.display = "block";
   document.getElementById("connect").disabled = true;
 } else {
-  document.getElementById("connect").onclick = connect;
+  document.getElementById("connect").onclick = () => connect();
+  navigator.hid.addEventListener("connect", e => { if (isStudioDev(e.device)) setTimeout(autoConnect, 400); });
   navigator.hid.addEventListener("disconnect", e => {
     if (e.device === dev) {
       clearTimeout(saveTimer);revision++;baseline=null;enableStudio(false);
@@ -1053,7 +1161,9 @@ try{
 }catch{}
 byId("accent").oninput=byId("showPos").onchange=appearance;
 appearance();
+fromRgb(unhex(colorIn.value));
 view("map");
+autoConnect();
 </script>
 </body>
 </html>
