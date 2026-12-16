@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ducky Studio · Kurzanleitung</title>
+<style>
+*{box-sizing:border-box}body{background:#181a1e;color:#eef1f4;margin:auto;max-width:970px;font:16px/1.53 "Segoe UI",sans-serif;padding:0 24px}
+header,nav{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:16px 0}
+header{border-bottom:1px solid #41454c}header b{margin-right:auto}a,small,em{color:#5ce1c3;font-style:normal;text-decoration:none}a:hover{text-decoration:underline}
+section{padding:30px 0 42px;border-bottom:1px solid #41454c}h1{font-size:clamp(24px,4vw,36px);margin:6px 0 12px;line-height:1.15}
+small{font-weight:bold;letter-spacing:2px}p,li{max-width:83ch}li{margin:6px 0}ol{padding-left:22px}
+img{display:block;width:100%;margin:22px auto 0;border:1px solid #393e45;border-radius:12px}
+kbd,button{background:#30353d;color:inherit;font:inherit;padding:2px 7px;border-radius:5px;border:1px solid #525961}
+button{cursor:pointer;padding:6px 12px}aside{border-left:3px solid #5ce1c3;padding-left:14px;color:#c3ccd5}
+@media print{@page{size:A4;margin:13mm}body{color:#181a1e;font-size:11pt;padding:0}header,nav{display:none}section{break-before:page;border:0;padding:0}section:first-of-type{break-before:auto}small,em,aside{color:#146859}img{max-height:155mm;object-fit:contain;border:0}kbd{background:none}}
+</style>
+<header><b>Ducky <em>Studio</em> · One 3 SF RGB</b><a href="ducky_farben.html">Studio öffnen</a><button onclick="window.print()">Drucken / PDF</button></header>
+<nav><a href="#start">Verbinden</a><a href="#layer">Ebenen</a><a href="#rgb">Licht</a><a href="#macro">Makros</a></nav>
+<section id="start"><small>01 / 04　·　ERSTE SCHRITTE</small>
+<h1>Verbinden und Tasten belegen</h1>
+<p>Öffne Ducky Studio in Edge oder Chrome. Klicke rechts oben auf <b>Tastatur verbinden</b> und wähle deine One 3 SF mit Custom-Firmware. Die folgenden Bilder zeigen die Offline-Vorschau.</p>
+<ol><li>Wähle unter <b>Konfigurieren → Belegung</b> die Ebene 0.</li>
+<li>Klicke oben auf die Taste und unten auf ihre neue Funktion.</li>
+<li>Prüfe sie unter <b>Tastentester</b>. Dort siehst du die physische Taste. Den ausgegebenen Buchstaben prüfst du in einem Texteditor.</li></ol>
+<aside>Verbunden übernimmt die Tastatur Belegungen direkt. Lass sie danach mindestens zwei Sekunden eingesteckt. Offline bleiben Änderungen in der Vorschau, bis du die Tastatur verbindest oder die Seite neu lädst.</aside>
+<img src="studio-vorschau.png" alt="Studio mit Ebenenwahl über der Tastatur und Funktionstasten darunter"></section>
+<section id="layer"><small>02 / 04　·　EBENEN</small>
+<h1>Mit Fn + R die Belegung wechseln</h1>
+<p><kbd>Fn</kbd> rechts neben AltGr aktiviert Ebene 1 beim Halten. Die Zahlen oben wählen nur die Ebene zum Bearbeiten aus. Alle vier Ebenen teilen sich Licht und Makros. Vollständige Profile gibt es aktuell nicht.</p>
+<ol><li>Wähle <b>Ebene 1</b>. Klicke an die Position von <kbd>R</kbd> direkt rechts neben der Taste für den nächsten Titel.</li>
+<li>Wähle unten <b>Ebenen → Umschalten 2</b>. Auf der Taste erscheint <b>TG 2</b>.</li>
+<li>Auf <b>Ebene 2</b> belegst du zum Beispiel <kbd>J</kbd> mit <b>Navigation → ←</b>. Lass R und Fn dort transparent (▽), damit du zurückschalten kannst.</li></ol>
+<aside>Halte Fn, tippe R und lasse beide los. J bewegt jetzt den Cursor nach links. Wiederhole Fn + R, um wieder J zu schreiben. Der eingeschaltete Zustand endet auch beim Neustart.</aside>
+<img src="ebenen.png" alt="Ebene 1 mit markierter Taste TG 2 an der Position von R"></section>
+<section id="rgb"><small>03 / 04　·　LICHT</small>
+<h1>Einzelne Tasten einfärben</h1>
+<ol><li>Öffne <b>Licht</b>. Wähle eine Farbe und klicke mit dem Pinsel auf eine Taste. Ziehen färbt mehrere Tasten.</li>
+<li>Mit <kbd>Strg</kbd> und Klick markierst du eine Gruppe. Wähle dann <b>Auswahl färben</b>. Die Pipette übernimmt eine vorhandene Farbe.</li>
+<li>Studio zeigt die Änderungen sofort an und speichert sie automatisch. Nach der letzten Änderung etwa drei Sekunden verbunden lassen.</li></ol>
+<aside>Beim Speichern kann das Licht kurz ausgehen. Studio fasst schnelle Änderungen zusammen. Du brauchst keinen Speicherknopf zu drücken.</aside>
+<img src="licht.png" alt="Lichtansicht mit farbigen WASD-Tasten, Pinsel, Helligkeit und Hinweis zur automatischen Speicherung"></section>
+<section id="macro"><small>04 / 04　·　MAKROS</small>
+<h1>Ein Textmakro anlegen</h1>
+<p>Die vier Modi benötigen <b>DK-C0.05</b>. Auf DK-C0.04 kannst du sie in der Vorschau ansehen. Wähle einen freien Platz M0 bis M15, die Ebene Fn und oben die gewünschte Taste. Die Standardfunktion dieser Kombination wird ersetzt.</p>
+<ol><li><b>Keine Wiederholung</b> schreibt den Text einmal.</li><li><b>Wiederholen bei Halten</b> endet beim Loslassen.</li><li><b>Schalter</b> startet und stoppt mit derselben Kombination.</li><li><b>Sequenz</b> schreibt im Beispiel eine öffnende Klammer, beim Halten Bindestriche und zum Schluss die schließende Klammer.</li></ol>
+<aside>Prüfe die Vorschau, wähle <b>Makro zuweisen</b> und teste im leeren Texteditor mit deutschem Layout. Zeilenumbrüche drücken Enter. Esc stoppt die Wiedergabe. Speichere keine Passwörter in Makros.</aside>
+<img src="makros.png" alt="Sequenz mit separaten Eingabefeldern für Drücken, Halten und Loslassen"></section>
+</html>
