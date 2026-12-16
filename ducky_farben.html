@@ -87,10 +87,10 @@
   .device strong{font-size:17px}
   .device small,.status,.info,#levels span{color:var(--muted);font-size:13px}
   .device small{border:1px solid var(--line);border-radius:4px;padding:2px 6px}
-  #levels{gap:5px;margin-left:20px}
-  #levels span{margin-right:6px}
-  #levels button{padding:4px 11px;border-radius:5px}
-  #levels .active{background:var(--accent);color:#141618;font-weight:bold}
+  #levels,#profiles{gap:5px;margin-left:20px}
+  #levels span,#profiles span{margin-right:6px;color:var(--muted);font-size:13px}
+  #levels button,#profiles button{padding:4px 11px;border-radius:5px}
+  #levels .active,#profiles .active{background:var(--accent);color:#141618;font-weight:bold}
   .status{margin-left:auto}
   .status:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:8px}
   .ok,#notice{color:var(--accent)}
@@ -159,7 +159,8 @@
 </header>
 <main>
   <div id="nohid" class="nohid">Für USB bitte in Chrome oder Edge öffnen. Die Vorschau funktioniert auch offline.</div>
-  <div class="row device"><strong>One 3 SF RGB</strong><small>ISO · DE</small>
+  <div class="row device"><strong>One 3 SF RGB</strong><small id="layoutTag">ISO · DE</small>
+    <div id="profiles" class="row" hidden><span>Profil</span></div>
     <div id="levels" class="row"><span>Ebene</span></div>
     <span id="status" role="status" class="status">Offline-Vorschau</span></div>
   <div class="board"><svg id="kb" aria-label="Tastatur" viewBox="0 0 16 5"></svg></div>
@@ -182,9 +183,13 @@
   <section id="preferences" hidden>
     <h2>Darstellung</h2><div class="row"><label>Akzentfarbe <input type="color" id="accent" value="#5ce1c3"></label>
     <label><input id="showPos" type="checkbox"> Matrixpositionen einblenden</label></div>
+    <h2>Tastaturlayout</h2><div class="row"><select id="layout"><option value="de">Deutsch (ISO)</option><option value="us">US (ANSI)</option></select></div>
+    <p>Bestimmt die Beschriftung in Studio und, ab DK-C0.07 (One 3 SF), wie Textmakros tippen. Im US-Layout gibt es keine Umlaute.</p>
+    <h2>Sichern und laden</h2><div class="row"><button id="exportCfg">Einstellungen als Datei sichern</button><button id="importCfg">Aus Datei laden</button><input type="file" id="importFile" accept=".json,application/json" hidden></div>
+    <p id="fileState">Sichert Belegung, Farben, Licht und Makros des aktiven Profils.</p>
     <p>Diese Einstellungen gelten für die App auf diesem Gerät.</p>
     <p>One 3 SF RGB · WebHID · Vier Ebenen · 16 Makroplätze</p>
-    <p>Inoffizielles Projekt, nicht von Ducky. Braucht die eigene Firmware DK-C0.06 auf der One 3 SF RGB.</p>
+    <p>Inoffizielles Projekt, nicht von Ducky. Braucht die eigene Firmware DK-C0.07 auf der One 3 SF RGB (ältere ab DK-C0.04 mit weniger Funktionen).</p>
   </section>
   <div class="tools">
     <div class="card">
@@ -271,7 +276,7 @@
     <div id="feedback" role="status"></div>
     <p class="hint" id="compat">Offline-Vorschau · Zum Zuweisen DK-C0.05 verbinden.</p>
     <p class="hint">Aktionen stehen in eckigen Klammern: [Strg ↓] drücken, [Strg ↑] loslassen, [C] antippen, [Klick L], [Rad↑], [50 ms] Pause. Ein echtes „[“ als Text schreibst du als [[.</p>
-    <p class="hint">Für deutsches Tastaturlayout. Ein Zeilenumbruch drückt Enter. Esc stoppt die Wiedergabe. Ein Speicherplatz kann mehreren Tasten zugewiesen sein.</p>
+    <p class="hint" id="macroHint">Für deutsches Tastaturlayout. Ein Zeilenumbruch drückt Enter. Esc stoppt die Wiedergabe. Ein Speicherplatz kann mehreren Tasten zugewiesen sein.</p>
   </section>
   </div>
 </main>
@@ -288,10 +293,27 @@ const LBL = {0x04:"A",0x05:"B",0x06:"C",0x07:"D",0x08:"E",0x09:"F",0x0A:"G",0x0B
  0xE0:"Strg",0xE1:"Shift",0xE2:"Alt",0xE3:"Win",0xE4:"Strg",0xE5:"Shift",0xE6:"AltGr",0xE7:"Win",
  0xCD:"Maus↑",0xCE:"Maus↓",0xCF:"Maus←",0xD0:"Maus→",0xD1:"Klick L",0xD2:"Klick R",0xD3:"Klick M",0xD4:"Zurück",0xD5:"Vor",
  0xD9:"Rad↑",0xDA:"Rad↓",0xDB:"Rad←",0xDC:"Rad→",0xDD:"Langsam",0xDE:"Mittel",0xDF:"Schnell"};
+const LBL_DE={...LBL};
+const LBL_US={0x1C:"Y",0x1D:"Z",0x2D:"-",0x2E:"=",0x2F:"[",0x30:"]",0x31:"\\",0x32:"\\",0x33:";",0x34:"'",0x35:"`",0x36:",",0x37:".",0x38:"/",0x64:"\\",
+  0x46:"PrtSc",0x47:"ScrLk",0x49:"Ins",0x4A:"Home",0x4B:"PgUp",0x4C:"Del",0x4D:"End",0x4E:"PgDn",0x39:"Caps",
+  0xE0:"Ctrl",0xE4:"Ctrl",0xE6:"RAlt",0xB2:"Calc"};
+let kbLayout="de";
+function setLayout(l,fromDevice){
+  kbLayout=l==="us"?"us":"de";
+  Object.assign(LBL,LBL_DE,kbLayout==="us"?LBL_US:{});
+  document.getElementById("layout").value=kbLayout;
+  document.getElementById("layoutTag").textContent=kbLayout==="us"?"ANSI · US":"ISO · DE";
+  document.getElementById("macroHint").textContent=(kbLayout==="us"?"US layout: no umlauts.":"Für deutsches Tastaturlayout.")+" Ein Zeilenumbruch drückt Enter. Esc stoppt die Wiedergabe. Ein Speicherplatz kann mehreren Tasten zugewiesen sein.";
+  try{localStorage.setItem("ducky-layout",kbLayout)}catch{}
+  if(typeof updateMap==="function"&&typeof titles!=="undefined")updateMap();
+  if(!fromDevice&&dev&&fwLevel>=7)checked([SET,0,8,kbLayout==="us"?1:0]).catch(e=>notifyChange(e.message,true));
+}
 function label(kc) {
   if (kc === 0x5221) return "Fn";
   if (kc >= 0x5220 && kc < 0x5240) return "Fn" + (kc & 31);
   if (kc >= 0x7700 && kc < 0x7780) return "M" + (kc - 0x7700);
+  if (kc >= 0x7E00 && kc <= 0x7E02) return "P" + (kc - 0x7DFF);
+  if (kc === 0x7E03) return "P→";
   if (kc in LBL) return LBL[kc];
   return kc ? "·" : "";
 }
@@ -662,7 +684,7 @@ const EFFECTS=[["Ruhig",[[1,"Einfarbig"],[2,"Sondertasten andersfarbig"],[3,"Ver
  ["Bänder und Spiralen",[[6,"Lichtband (Farbe)"],[7,"Lichtband (Helligkeit)"],[8,"Windrad (Farbe)"],[9,"Windrad (Helligkeit)"],[10,"Spirale (Farbe)"],[11,"Spirale (Helligkeit)"]]],
  ["Tropfen und Pixel",[[23,"Regentropfen"],[24,"Bunte Regentropfen"],[28,"Pixelregen"],[29,"Pixelfluss"],[30,"Pixel-Fraktal"],[32,"Digitaler Regen"]]],
  ["Beim Tippen",[[31,"Tipp-Heatmap"],[33,"Aufleuchten"],[34,"Farbwechsel"],[35,"Welle"],[36,"Welle mehrfach"],[37,"Kreuz"],[38,"Kreuz mehrfach"],[39,"Nexus"],[40,"Nexus mehrfach"],[41,"Spritzer"],[42,"Spritzer mehrfach"],[43,"Spritzer einfarbig"],[44,"Spritzer einfarbig, mehrfach"]]],
- ["Eigene",[[45,"Eigene Farben je Taste"]]]];
+ ["Eigene",[[45,"Eigene Farben je Taste"],[46,"Eigene Farben atmen"],[47,"Eigene Farben beim Tippen"]]]];
 for(const [g,list] of EFFECTS){const og=document.createElement("optgroup");og.label=g;for(const [v,n] of list)og.append(new Option(n,v));document.getElementById("effect").append(og)}
 function hexToHs(hex){
   const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255),mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;
@@ -674,6 +696,7 @@ function showEffect(e){
   document.getElementById("effect").value=e;
   document.getElementById("perkey").checked=e===45;
   document.getElementById("fxOpts").style.opacity=e===45||e===0?.45:1;
+  document.getElementById("effect").querySelector('optgroup[label="Eigene"]').querySelectorAll("option").forEach(o=>{if(+o.value>45)o.disabled=fwLevel>0&&fwLevel<7});
 }
 document.getElementById("effect").onchange=ev=>{
   const e=+ev.target.value; if(e!==45)lastEffect=e; showEffect(e);
@@ -793,7 +816,8 @@ for(let i=0;i<16;i++) byId("slot").add(new Option("M"+i,i));
 function enableStudio(ok){
   ready=ok;
   for(const id of ["apply","stop","resetKey"])byId(id).disabled=!ok;
-  byId("compat").textContent=ok?(fwLevel>=6?"DK-C0.06 (One 3 SF) · Text, Tasten und Maus":"DK-C0.05 (One 3 SF) · nur Text, für Maus DK-C0.06 flashen")+" · 16 gemeinsame Speicherplätze":"Vorschau · Zum Zuweisen DK-C0.05 oder neuer verbinden.";
+  byId("compat").textContent=ok?(fwLevel>=7?"DK-C0.07 (One 3 SF) · Text, Tasten, Maus, Profile":fwLevel>=6?"DK-C0.06 (One 3 SF) · Text, Tasten und Maus":"DK-C0.05 (One 3 SF) · nur Text, für Maus DK-C0.06 flashen")+" · 16 gemeinsame Speicherplätze":"Vorschau · Zum Zuweisen DK-C0.05 oder neuer verbinden.";
+  byId("profiles").hidden=!(ok&&fwLevel>=7);
   if(!ok)bank=null;
 }
 async function checked(data){
@@ -825,6 +849,10 @@ async function detectStudio(){
   const d=await request([GET,0,3]);
   if(d[0]!==GET || d[3]<5)return;
   fwLevel=d[3];
+  if(fwLevel>=7){
+    const pr=await checked([GET,0,7]); showProfile(pr[3]);
+    const tl=await checked([GET,0,8]); setLayout(tl[3]===1?"us":"de",true);
+  }
   bank=await readBank();
   enableStudio(true);
   for(let i=0;i<16;i++)byId("slot").options[i].text="M"+i+(bank[i].length?" · belegt":"");
@@ -979,6 +1007,7 @@ function draft(){
    * an den wiederholten Teil (Halten/Schalter: ganzer Text, Sequenz: Mittelteil). */
   if(gap>250){enc[mode===4?1:0].push(1,4,...new TextEncoder().encode(String(gap)),124);gap=1}
   if(fwLevel<6&&enc.some(p=>p.includes(1)))throw Error("Aktionen, Maus und Pausen über 250 ms brauchen DK-C0.06 (One 3 SF).");
+  if(kbLayout==="us"&&parts.some(t=>/[^\x00-\x7f]/.test(t.replace(/\[[^\]]*\]/g,""))))throw Error("Im US-Layout gehen nur Zeichen ohne Umlaute.");
   const a=[1,5,mode,gap,...enc.flatMap((p,i)=>i?[2,...p]:p)];
   const slots=bank?bank.slice():Array.from({length:16},()=>[]);
   slots[+byId("slot").value]=a;
@@ -1056,9 +1085,11 @@ const groups={
   "Maus":MOUSE_GROUP,
   "Ebenen":[1,0,...range(0x5221,3),...range(0x5261,3),...range(0x5281,3),...range(0x52c1,3)],
   "Makros":range(0x7700,16),
+  "Profile":range(0x7E00,4),
   "Erweitert":[0x2129,0x222c,0x412c,0x52a1,0x52a2,0x52a4,0x52a8]
 };
 const titles={0:"Deaktiviert",1:"Transparent",44:"Leertaste",173:"Stopp",224:"Strg L",228:"Strg R",225:"Shift L",229:"Shift R",
+  0x7E00:"Profil 1",0x7E01:"Profil 2",0x7E02:"Profil 3",0x7E03:"Profil weiter",
   0x2129:"Esc / Strg",0x222c:"Space / Shift",0x412c:"Space / Fn",0x52a1:"Einmal Strg",0x52a2:"Einmal Shift",0x52a4:"Einmal Alt",0x52a8:"Einmal Win"};
 for(const [base,title] of [[0x5220,"Halten"],[0x5260,"Umschalten"],[0x5280,"Einmal"],[0x52c0,"TT"]])
   for(let i=1;i<4;i++) titles[base+i]=title+" "+i;
@@ -1091,12 +1122,86 @@ function palette(name){
   byId("guide").textContent=({
     Erweitert:"Bei Doppelfunktionen gilt links Antippen und rechts Halten. „Einmal“ wirkt auf die nächste Taste.",
     Ebenen:"Transparent übernimmt die untere Ebene. TT schaltet nach fünf schnellen Tipps um.",
+    Profile:"Profile brauchen DK-C0.07 (One 3 SF). Jedes Profil hat eigene Belegung, Farben und Licht; Makros sind gemeinsam. Am besten auf die Fn-Ebene legen.",
     Makros:"M0 bis M15 weisen vorhandene Makros zu. Inhalte im Bereich Makros bearbeiten.",
     Maus:"Mausfunktionen brauchen DK-C0.06 (One 3 SF). Maus↑↓←→ bewegt den Zeiger, Langsam/Mittel/Schnell gelten beim Halten."
   })[name]||"Oben eine Taste wählen, unten die neue Funktion anklicken.";
 }
 for(const name of Object.keys(groups))makeButton(name,byId("groups"),()=>palette(name));
 for(let i=0;i<4;i++)makeButton(i,byId("levels"),()=>{level=i;notifyChange("");updateMap()});
+let profile=0;
+function showProfile(n){profile=n;[...byId("profiles").querySelectorAll("button")].forEach((b,i)=>b.classList.toggle("active",i===n))}
+for(let i=0;i<3;i++)makeButton(i+1,byId("profiles"),()=>switchProfile(i));
+async function switchProfile(n){
+  if(!dev||n===profile)return;
+  const main=document.querySelector("main");
+  main.inert=true;
+  try{
+    await lightJobs;
+    await checked([SET,0,7,n]);
+    showProfile(n);
+    status("Lese Profil "+(n+1)+" …");
+    await readAll();
+    baseline=lightSnapshot();
+    status("Verbunden · Profil "+(n+1),"ok");
+    notifyChange("Profil "+(n+1)+" aktiv · Die Tastatur blinkt kurz in der Profilfarbe");
+  }catch(e){notifyChange("Profilwechsel fehlgeschlagen · "+e.message,true)}
+  finally{main.inert=false}
+}
+/* Profil per Fn-Taste gewechselt, während Studio offen war: beim Zurückkommen nachladen */
+addEventListener("focus",async()=>{
+  if(!dev||fwLevel<7||connecting||document.querySelector("main").inert)return;
+  try{const pr=await checked([GET,0,7]);if(pr[3]!==profile){showProfile(pr[3]);await readAll();baseline=lightSnapshot();notifyChange("Profil "+(pr[3]+1)+" ist aktiv")}}catch{}
+});
+byId("layout").onchange=e=>setLayout(e.target.value);
+try{setLayout(localStorage.getItem("ducky-layout")||"de",true)}catch{setLayout("de",true)}
+
+byId("exportCfg").onclick=async()=>{
+  try{
+    const data={app:"Ducky Studio",format:1,board:"One 3 SF RGB",firmwareLevel:fwLevel,profile:profile+1,layout:kbLayout,
+      keymap:layers,colors,light:{brightness:+byId("bright").value,effect:+byId("effect").value,speed:+byId("speed").value,color:byId("fxColor").value},
+      macros:dev?await (async()=>{const out=[];for(let off=0;off<1024;off+=28){const n=Math.min(28,1024-off);const d=await checked([14,off>>8,off&255,n]);out.push(...d.slice(4,4+n))}return out})():null};
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:"application/json"}));
+    a.download="ducky-studio-profil"+(profile+1)+"-"+new Date().toISOString().slice(0,10)+".json";
+    a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    byId("fileState").textContent="Gesichert"+(dev?"":" (nur Vorschau, ohne Makros)")+".";
+  }catch(e){byId("fileState").textContent="Sichern fehlgeschlagen · "+e.message}
+};
+byId("importCfg").onclick=()=>byId("importFile").click();
+byId("importFile").onchange=async ev=>{
+  const f=ev.target.files[0];ev.target.value="";
+  if(!f)return;
+  const st=byId("fileState");
+  try{
+    const d=JSON.parse(await f.text());
+    const okKeys=Array.isArray(d.keymap)&&d.keymap.length===4&&d.keymap.every(l=>l.length===ROWS&&l.every(r=>r.length===COLS&&r.every(v=>Number.isInteger(v)&&v>=0&&v<=0xFFFF)));
+    const okCol=Array.isArray(d.colors)&&d.colors.length===ROWS&&d.colors.every(r=>r.length>=COLS&&r.slice(0,COLS).every(c=>c.length===3&&c.every(v=>Number.isInteger(v)&&v>=0&&v<=255)));
+    const okMac=d.macros==null||(Array.isArray(d.macros)&&d.macros.length===1024&&d.macros.every(v=>Number.isInteger(v)&&v>=0&&v<=255));
+    if(d.app!=="Ducky Studio"||!okKeys||!okCol||!okMac)throw Error("Keine gültige Ducky-Studio-Datei.");
+    if(!dev)throw Error("Zum Laden bitte die Tastatur verbinden.");
+    if(!confirm("Belegung, Farben, Licht"+(d.macros?" und Makros":"")+" des aktiven Profils "+(profile+1)+" durch die Datei ersetzen?"))return;
+    document.querySelector("main").inert=true;
+    st.textContent="Lade … bitte verbunden lassen.";
+    await lightJobs;
+    const flat=d.keymap.flat(2).flatMap(v=>[v>>8,v&255]);
+    for(let off=0;off<flat.length;off+=28){const n=Math.min(28,flat.length-off);await checked([0x13,off>>8,off&255,n,...flat.slice(off,off+n)])}
+    if(d.macros){await checked([SET,0,5]);for(let off=0;off<1024;off+=28){const n=Math.min(28,1024-off);await checked([15,off>>8,off&255,n,...d.macros.slice(off,off+n)])}}
+    d.colors.forEach((row,r)=>row.slice(0,COLS).forEach((c,i)=>colors[r][i]=c.slice()));
+    for(let r=0;r<ROWS;r++)for(let c0=0;c0<COLS;c0+=8){const n=Math.min(8,COLS-c0),msg=[SET,0,2,r,c0,n];for(let c=c0;c<c0+n;c++)msg.push(...colors[r][c]);await checked(msg)}
+    const L=d.light||{};
+    if(Number.isInteger(L.brightness))await checked([SET,3,1,L.brightness&255]);
+    if(Number.isInteger(L.speed))await checked([SET,3,3,L.speed&255]);
+    if(/^#[0-9a-f]{6}$/i.test(L.color||""))await checked([SET,3,4,...hexToHs(L.color)]);
+    if(Number.isInteger(L.effect))await checked([SET,3,2,L.effect&255]);
+    await checked([SAVE,0]);
+    await readAll();
+    baseline=lightSnapshot();
+    if(fwLevel>=5){bank=await readBank();loadSlot()}
+    st.textContent="Geladen und gespeichert. Bitte noch 2 Sekunden verbunden lassen.";
+  }catch(e){st.textContent="Laden fehlgeschlagen · "+e.message}
+  finally{document.querySelector("main").inert=false}
+};
 let remapping=false;
 async function remap(code,undo=false){
   if(remapping)return;
