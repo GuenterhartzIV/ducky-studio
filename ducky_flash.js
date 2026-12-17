@@ -239,7 +239,7 @@ class Via {
   async count(level){return level>=9?(await this.cmd(8,0,7))[4]:3}
   async snapshot(){
     const level=(await this.cmd(8,0,3))[3];
-    if(![7,8,9].includes(level)) throw new FlashError("Gerätesicherung benötigt DK-C0.07 oder neuer.");
+    if(![7,8,9,10].includes(level)) throw new FlashError("Gerätesicherung benötigt DK-C0.07 oder neuer.");
     const active=await this.active(), layout=(await this.cmd(8,0,8))[3], count=await this.count(level), profiles=[];
     if(count<1||count>8||active>=count||layout>1) throw new FlashError("Ungültiger Gerätestatus.");
     try {
@@ -292,7 +292,7 @@ class Via {
   async restoreAll(data){
     validateSnapshot(data);
     const level=(await this.cmd(8,0,3))[3];
-    if(![7,8,9].includes(level)||level<data.level||await this.macroSize()!==1024||(level<9&&data.profiles.length!==3))
+    if(![7,8,9,10].includes(level)||level<data.level||await this.macroSize()!==1024||(level<9&&data.profiles.length!==3))
       throw new FlashError("Zielversion inkompatibel.");
     if(level>=9&&await this.count(level)!==data.profiles.length){
       await this.select(0);
@@ -321,7 +321,7 @@ function validateBackup(b){
     throw new FlashError("Unvollständige Profilsicherung.");
 }
 function validateSnapshot(d){
-  if(d.format!==2||d.board!=="One3SF"||![7,8,9].includes(d.level)||!Array.isArray(d.profiles)||
+  if(d.format!==2||d.board!=="One3SF"||![7,8,9,10].includes(d.level)||!Array.isArray(d.profiles)||
     !(d.level>=9?d.profiles.length>=1&&d.profiles.length<=8:d.profiles.length===3)||
     !Number.isInteger(d.active)||d.active<0||d.active>=d.profiles.length||![0,1].includes(d.layout))
     throw new FlashError("Ungültige Gerätesicherung.");
@@ -336,13 +336,13 @@ function sameSnapshot(a,b){
   return a.active===b.active&&a.layout===b.layout&&a.profiles.every((p,i)=>sameSettings(p,b.profiles[i])&&
     (!p.state||JSON.stringify(p.state)===JSON.stringify(b.profiles[i].state)));
 }
-/* „DK-C0.09-261216“ → 9 */
-function levelOf(v){const m=/^DK-C0\.0(\d)-/.exec(v||"");return m?+m[1]:0}
+/* „DK-C0.09-261216“ → 9, „DK-C0.10-261217“ → 10 */
+function levelOf(v){const m=/^DK-C0\.(\d\d)-/.exec(v||"");return m?+m[1]:0}
 async function digest(bytes){return hex(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)))}
 async function trusted(img){
   validateOne3(img);
   const hash=await digest(img);
-  if(!["c7fffdf8ad76842d86f785ad49a24f240f3a679b0795e977b79f3109a688bed0","1c1ae079edaf68c82bfbb3ddb9a638f55b89549299d5ec64875af56233aa76f6","0905cdce1b044ecb548b061c903922cb362a5071521ca016294e92b84489d9df"].includes(hash))
+  if(!["c7fffdf8ad76842d86f785ad49a24f240f3a679b0795e977b79f3109a688bed0","1c1ae079edaf68c82bfbb3ddb9a638f55b89549299d5ec64875af56233aa76f6","0905cdce1b044ecb548b061c903922cb362a5071521ca016294e92b84489d9df","1b774f8d2c429b8bbab79a7600b9ed0022dc3187433a9f2545cc5d260b9ac69a"].includes(hash))
     throw new FlashError("Unbekannter Build. SHA-256 stimmt mit keiner lokal geprüften BIN überein.");
   return hash;
 }

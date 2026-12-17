@@ -33,7 +33,7 @@ if(window.studioDesktop){
     if(updating)return;
     log.textContent="";progress.value=0;
     const d=dev;
-    if(!d||connecting||![7,8,9].includes(fwLevel))return say("Zuerst DK-C0.07 oder neuer verbinden.");
+    if(!d||connecting||![7,8,9,10].includes(fwLevel))return say("Zuerst DK-C0.07 oder neuer verbinden.");
     if(kind==="flash"&&(!image||!confirm("Firmware "+F.versionOf(image)+" installieren? Die Tastatur startet neu. Bei einem Abbruch kann eine Wiederherstellung nötig sein.")))return;
     if(kind!=="flash"&&kind!=="copy"&&!confirm(kind==="restore"?"Alle Profile und gemeinsamen Makros ersetzen? Nur eigene Sicherungen laden.":"Profile umschalten und Einstellungen sichern?"))return;
     updating=true;

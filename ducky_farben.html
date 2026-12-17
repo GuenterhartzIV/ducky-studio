@@ -122,7 +122,7 @@
   #mapping{display:flex;flex:1}
   #groups{display:flex;flex-direction:column;width:150px;padding:0 12px;gap:3px}
   #groups button{padding:9px 12px;text-align:left;border-radius:5px}
-  .picker,#preferences,#tester{flex:1;padding:0 0 0 18px}
+  .picker,#preferences,#tester,#automation{flex:1;padding:0 0 0 18px}
   #undo{margin-left:auto;font-size:12px;padding:5px 10px}
   #palette{display:grid;grid-template-columns:repeat(auto-fit,minmax(49px,1fr));gap:6px;margin-top:12px}
   #palette button{padding:0 3px;font-size:13px;min-height:42px;border-radius:5px;background:#292d34;box-shadow:0 2px #101114}
@@ -164,10 +164,10 @@ dialog progress{width:100%;accent-color:var(--accent)} #fwLog{white-space:pre-wr
   main{padding-inline:clamp(10px,2.1vw,28px)}
   #workspace>*,#mapping>*,.row>*,.modes>*,dialog fieldset{min-width:0}
   .row>*,input,select,button,textarea{max-width:100%}
-  button,.status,.info,.hint,#preferences,#mac,.row label{overflow-wrap:anywhere}
+  button,.status,.info,.hint,#preferences,#automation,#mac,.row label{overflow-wrap:anywhere}
   dialog{max-height:92dvh;overflow-y:auto;padding:clamp(12px,3vw,26px);color:var(--text)}
   dialog fieldset{border:1px solid var(--line);border-radius:8px}
-  dialog button,#preferences button{margin-block:3px}
+  dialog button,#preferences button,#automation button{margin-block:3px}
   #versions{border-top:1px solid var(--line);margin-top:16px;padding:12px 0}
   #versions summary{color:var(--accent);cursor:pointer;font-weight:600}
   #versions p{line-height:1.55;max-width:76ch}
@@ -183,7 +183,7 @@ dialog progress{width:100%;accent-color:var(--accent)} #fwLog{white-space:pre-wr
     main{padding-top:12px}
     aside,#groups{flex-wrap:wrap;overflow:visible}
     #groups button{padding:7px 9px}
-    .picker,#preferences,#tester{padding:0}
+    .picker,#preferences,#tester,#automation{padding:0}
     .tools,#mac{margin:0}
     .info{padding:10px 0}
     .board{overflow:visible}
@@ -228,38 +228,6 @@ dialog progress{width:100%;accent-color:var(--accent)} #fwLog{white-space:pre-wr
   .upgrid h3{display:flex;align-items:center;gap:8px;margin:4px 0 10px;font-size:14px;color:var(--muted);font-weight:600}
   #desktopTools:not([hidden])+#appPrefs:not([hidden]){border-left:1px solid var(--line);padding-left:22px}
   @media (max-width:760px){#desktopTools:not([hidden])+#appPrefs:not([hidden]){border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:12px}}
-  .stage{position:relative}
-  .viewTools{position:absolute;right:0;top:-34px;display:flex;gap:6px}
-  .viewTools button{padding:3px 10px;font-size:12px}
-  .view3d{--u:56px;--hk:calc(var(--u)*.34);--hc:calc(var(--u)*.5);position:relative;overflow:hidden;user-select:none;cursor:grab;touch-action:none}
-  .view3d.dragging{cursor:grabbing}
-  .view3d .scene{position:absolute;inset:0;perspective:calc(var(--u)*26);perspective-origin:50% 20%;display:grid;place-items:center}
-  .view3d .rig{position:relative;width:calc(var(--u)*16.8);height:calc(var(--u)*5.8);transform-style:preserve-3d;transition:transform .08s linear}
-  .view3d.settle .rig{transition:transform .5s cubic-bezier(.2,.8,.2,1)}
-  .view3d .case{position:absolute;inset:0;transform-style:preserve-3d;border-radius:calc(var(--u)*.22);
-    background:linear-gradient(180deg,#26292f,#1b1d22);box-shadow:inset 0 0 0 1px #ffffff10}
-  .view3d .cw{position:absolute;background:#121317}
-  .view3d .cw.f{left:0;right:0;bottom:0;height:var(--hc);transform-origin:bottom;transform:rotateX(90deg);background:linear-gradient(#17191d,#0d0e11)}
-  .view3d .cw.b{left:0;right:0;top:0;height:var(--hc);transform-origin:top;transform:rotateX(-90deg)}
-  .view3d .cw.l{top:0;bottom:0;left:0;width:var(--hc);transform-origin:left;transform:rotateY(-90deg);background:#101114}
-  .view3d .cw.r{top:0;bottom:0;right:0;width:var(--hc);transform-origin:right;transform:rotateY(90deg);background:#101114}
-  .view3d .blk{position:absolute;transform-style:preserve-3d;--c:#30353d;cursor:pointer}
-  .view3d .blk .w{position:absolute;background:var(--c)}
-  .view3d .blk .w.f{left:0;right:0;bottom:0;height:var(--hk);transform-origin:bottom;transform:rotateX(-90deg);filter:brightness(.62)}
-  .view3d .blk .w.b{left:0;right:0;top:0;height:var(--hk);transform-origin:top;transform:rotateX(90deg);filter:brightness(.45)}
-  .view3d .blk .w.l{top:0;bottom:0;left:0;width:var(--hk);transform-origin:left;transform:rotateY(90deg);filter:brightness(.5)}
-  .view3d .blk .w.r{top:0;bottom:0;right:0;width:var(--hk);transform-origin:right;transform:rotateY(-90deg);filter:brightness(.5)}
-  .view3d .blk .top{position:absolute;inset:0;transform:translateZ(var(--hk));background:var(--c);border-radius:calc(var(--u)*.07);
-    display:grid;place-items:center;
-    background-image:radial-gradient(120% 90% at 50% 30%,#ffffff26,#ffffff00 60%),linear-gradient(#ffffff14,#00000026);
-    box-shadow:inset 0 0 0 calc(var(--u)*.05) #00000022,inset 0 calc(var(--u)*.03) 0 #ffffff18}
-  .view3d .blk.iso.b .top{transform:translateZ(calc(var(--hk) - .4px))}
-  .view3d .blk .top span{font:600 calc(var(--u)*.19)/1.1 system-ui,sans-serif;color:#000c;text-align:center;pointer-events:none;padding:0 4%}
-  .view3d .blk .top span.light{color:#f4f6f8}
-  .view3d .blk:hover .top{outline:calc(var(--u)*.035) solid #ffffffb0;outline-offset:-1px}
-  .view3d .blk.sel .top{outline:calc(var(--u)*.055) solid var(--accent);outline-offset:-1px}
-  .view3d .blk.hit .top{outline:calc(var(--u)*.05) solid #fff}
-  .view3d .blk:active{transform:translateZ(calc(var(--hk)*-.35))}
   .setgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px;margin-top:6px}
   .setgrid .slab{margin:0}
   .slab h2{display:flex;align-items:center;gap:8px}
@@ -271,6 +239,16 @@ dialog progress{width:100%;accent-color:var(--accent)} #fwLog{white-space:pre-wr
   .tip::after{content:attr(data-tip);position:absolute;left:-10px;bottom:calc(100% + 8px);width:max-content;max-width:min(300px,80vw);padding:9px 11px;border-radius:8px;background:#0d0e11;border:1px solid var(--line);color:var(--text);font:400 13px/1.45 system-ui,sans-serif;font-style:normal;box-shadow:0 6px 20px #0008;display:none;pointer-events:none;z-index:20;white-space:normal;text-align:left}
   .tip:hover::after,.tip:focus::after{display:block}
   #profileNames .rm{padding:4px 9px}
+  #autoRules{display:grid;gap:8px;margin:10px 0}
+  .rule{display:grid;grid-template-columns:minmax(0,1.3fr) auto minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:center}
+  .rule input,.rule select{min-width:0;width:100%;padding:7px 8px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px}
+  .rule .rm{padding:4px 9px}
+  @media (max-width:620px){.rule{grid-template-columns:1fr 1fr auto}.rule span{display:none}.rule input{grid-column:1/-1}}
+  #autoRecent{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{padding:4px 10px;border-radius:999px;font-size:13px}
+  #liveModes{flex-wrap:wrap;gap:6px}
+  #liveModes button.active{background:var(--accent);color:#06231d;border-color:var(--accent)}
+  #liveState.err{color:#ff8a80}
   #profiles button:not([data-p]):before{display:none}
   .slab{padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:12px;margin:12px 0}
   .slab h2{margin:0 0 10px;font-size:16px}
@@ -290,7 +268,7 @@ dialog progress{width:100%;accent-color:var(--accent)} #fwLog{white-space:pre-wr
 <body>
 <header>
   <h1><svg viewBox="0 0 32 32" width="36" height="36" aria-hidden="true"><path fill="currentColor" d="M2 14q4 3 12 1a8 8 0 1 1 15-6l3 2-4 3q2 12-10 13H14Q3 27 2 14"/><circle cx="23" cy="8" r="1.7" fill="#17191c"/><path stroke="#17191c" stroke-width="1.8" fill="none" d="M9 19q5 5 11 0"/></svg>Ducky <span>Studio</span></h1>
-  <nav class="row"><button id="configure" class="active">Konfigurieren</button><button id="testTab">Tastentester</button><button id="settings">Einstellungen</button><a href="anleitung.html" target="_blank" rel="noopener">Anleitung ↗</a></nav>
+  <nav class="row"><button id="configure" class="active">Konfigurieren</button><button id="testTab">Tastentester</button><button id="autoTab">Automatik</button><button id="settings">Einstellungen</button><a href="anleitung.html" target="_blank" rel="noopener">Anleitung ↗</a></nav>
   <button id="connect" class="primary">Tastatur verbinden</button>
 </header>
 <main>
@@ -300,9 +278,7 @@ dialog progress{width:100%;accent-color:var(--accent)} #fwLog{white-space:pre-wr
     <div id="profiles" class="row" hidden><span>Profil</span></div>
     <div id="levels" class="row"><span>Ebene</span></div>
     <span id="status" role="status" class="status">Offline-Vorschau</span></div>
-  <div class="stage"><div class="board"><svg id="kb" aria-label="Tastatur" viewBox="0 0 16 5"></svg></div>
-    <div class="view3d" id="view3d" hidden></div>
-    <div class="viewTools"><button id="viewMode" title="Zwischen 3D und flacher Ansicht wechseln">2D</button><button id="flat3d" hidden title="Blickwinkel zurücksetzen">⟲</button></div></div>
+  <div class="board"><svg id="kb" aria-label="Tastatur" viewBox="0 0 16 5"></svg></div>
   <div class="row info"><span id="guide"></span><span id="notice" role="status"></span></div>
   <div id="workspace">
   <aside>
@@ -319,6 +295,51 @@ dialog progress{width:100%;accent-color:var(--accent)} #fwLog{white-space:pre-wr
   </section>
   <section id="tester" hidden><div class="row"><b id="count"></b><button id="clearTest">Zurücksetzen</button></div>
     <p>Türkis markiert gedrückte Tasten, die zweite Farbe bereits getestete Tasten. Mit USB-Verbindung wird die physische Matrix gelesen. Offline kannst du die Bildschirmtasten anklicken.</p></section>
+  <section id="automation" hidden>
+    <div class="setgrid">
+    <div class="slab">
+      <h2>Profil je Programm <span class="tip" tabindex="0" data-tip="Wie bei Razer Synapse oder Logitech G HUB: Kommt ein Programm in den Vordergrund, wechselt die Tastatur in das passende Profil mit seiner Belegung und seinem Licht. Studio muss dafür laufen, gern im Infobereich. Gelesen wird nur der Programmname.">i</span></h2>
+      <p id="autoDesktopOnly" class="hint">Nur in der Desktop-App: Der Browser darf nicht sehen, welches Programm gerade vorne ist.</p>
+      <div id="autoBody">
+      <div class="row"><label class="switch"><input id="autoOn" type="checkbox"> Automatisch wechseln</label>
+        <span class="tip" tabindex="0" data-tip="Gewechselt wird erst, wenn ein Programm 1,5 Sekunden vorne ist. Jeder Wechsel speichert einmal auf der Tastatur, kurzes Alt-Tab schont so den Speicher.">i</span></div>
+      <p class="kv"><span>Gerade vorne</span><b id="autoNow">—</b></p>
+      <div id="autoRules"></div>
+      <p id="autoEmpty" class="hint">Noch keine Regel. Starte dein Spiel kurz, dann taucht es unten als Vorschlag auf.</p>
+      <div class="row" id="autoRecentRow"><span class="hint">Zuletzt benutzt:</span><span id="autoRecent"></span></div>
+      <div class="row"><button id="autoAdd">+ Regel</button>
+        <label>Alle anderen Programme <select id="autoFallback"></select></label></div>
+      </div>
+    </div>
+    <div class="slab">
+      <h2>Live-Licht <span class="tip" tabindex="0" data-tip="Studio berechnet die Farben laufend und schickt sie an die Tastatur, ähnlich wie Philips Ambilight oder Razer Chroma. Die Tastatur speichert davon nichts. Bleiben die Daten aus, zeigt sie nach einer Sekunde wieder das Licht des Profils.">i</span></h2>
+      <div class="row" id="liveModes"><button data-live="off">Aus</button><button data-live="screen">Bildschirm</button><button data-live="audio">Musik</button><button data-live="system" id="sysBtn">Systemlast</button><button data-live="timer">Fokus-Timer</button></div>
+      <p id="liveState" class="hint" role="status">Aus · Die Tastatur zeigt das Licht des Profils.</p>
+      <p id="liveDetail" class="hint"></p>
+      <p id="liveNeed" class="hint"></p>
+      <div id="opt_screen">
+        <div class="row"><label>Darstellung <select id="ambiStyle"><option value="map">Bildschirm auf die Tasten legen</option><option value="edges">Ränder wie Ambilight</option><option value="average">Eine Durchschnittsfarbe</option></select></label></div>
+        <div class="row" hidden><label>Bildschirm <select id="ambiDisplay"></select></label></div>
+        <div class="row"><label>Farbkraft <input id="ambiSat" type="range" min="60" max="220"></label><label>Glättung <input id="ambiSmooth" type="range" min="0" max="100"></label></div>
+        <div class="row"><label>Bilder pro Sekunde <input id="liveFps" type="range" min="5" max="40"></label>
+          <span class="tip" tabindex="0" data-tip="Die Aufnahme bleibt auf diesem Rechner. Studio verkleinert jedes Bild auf 48 × 27 Punkte und schickt nur die Tastenfarben an die Tastatur.">i</span></div>
+      </div>
+      <div id="opt_audio" hidden>
+        <div class="row"><label>Darstellung <select id="audioStyle"><option value="spectrum">Spektrum (Balken)</option><option value="pulse">Pulsieren im Takt</option></select></label>
+          <span class="tip" tabindex="0" data-tip="Nimmt den Ton auf, den der PC gerade ausgibt (nur Windows). Im Browser beim Teilen „Systemaudio teilen“ anhaken.">i</span></div>
+      </div>
+      <div id="opt_timer" hidden>
+        <div class="row"><label>Minuten <input id="timerMin" type="number" min="1" max="180" style="width:5em"></label>
+          <span class="hint">Die Tasten füllen sich nach und nach, am Ende blinkt alles rot.</span></div>
+      </div>
+    </div>
+    <div class="slab">
+      <h2>Spielmodus <span class="tip" tabindex="0" data-tip="Wie der Gaming-Modus bei Logitech oder Razer: Die Windows-Taste tut im aktiven Profil nichts mehr, damit sie dich nicht aus dem Spiel wirft. Zusammen mit „Profil je Programm“ gilt das nur im Spiel.">i</span></h2>
+      <div class="row"><label class="switch"><input id="winLock" type="checkbox"> Windows-Taste im aktiven Profil sperren</label></div>
+      <p id="winLockState" class="hint" role="status"></p>
+    </div>
+    </div>
+  </section>
   <section id="preferences" hidden>
     <div class="setgrid">
     <div class="slab">
@@ -346,7 +367,7 @@ dialog progress{width:100%;accent-color:var(--accent)} #fwLog{white-space:pre-wr
           </div>
       <div id="appPrefs" hidden>
       <h3>Studio · App <span class="tip" tabindex="0" data-tip="Updates für dieses Programm. Sie ändern nichts an der Tastatur. Nur stabile Studio-Versionen von GitHub.">i</span></h3>
-      <p class="kv"><span>Installiert</span><b>Studio 0.10.2</b></p>
+      <p class="kv"><span>Installiert</span><b>Studio 0.11.0</b></p>
       <div class="row"><button id="checkApp">Nach App-Updates suchen</button><span id="updateState" class="hint" role="status"></span></div>
       <p id="lastCheck" class="hint"></p>
       <div class="row"><label><input id="autoCheck" type="checkbox"> Täglich prüfen</label>
@@ -367,9 +388,10 @@ dialog progress{width:100%;accent-color:var(--accent)} #fwLog{white-space:pre-wr
       <p id="fileState" class="hint" role="status"></p>
     </div>
     </div>
-    <details id="versions"><summary>Studio 0.10.2 · Versionsverlauf</summary>
-      <p><b>0.10.2</b> · Echte 3D-Tastatur: Tasten als Blöcke auf dem Gehäuse, zum Umkreisen am Gehäuse ziehen, Doppelklick oder ⟲ für den Standardblick, Knopf „2D“ für die flache Ansicht.</p>
-      <p><b>0.10.1</b> · Tastatur kleiner, mit 3D-Tasten und mit der Maus drehbar, ein gemeinsamer Bereich „Updates“ für Tastatur und App, keine Scrollbalken, Makros mit Profilnamen und lesbarer Makroliste.</p>
+    <details id="versions"><summary>Studio 0.11.0 · Versionsverlauf</summary>
+      <p><b>0.11.0</b> · Neue Seite „Automatik“: Profil je Programm (z. B. ein eigenes Profil für Path of Exile 2), Live-Licht mit Bildschirm-Sync wie Ambilight, Musik-Licht, Systemlast und Fokus-Timer. Live-Licht braucht DK-C0.10 (One 3 SF).</p>
+      <p><b>0.10.3</b> · 3D-Ansicht wieder entfernt, die Tastatur ist wieder flach.</p>
+      <p><b>0.10.1</b> · Tastatur kleiner und mit plastischen Tasten, ein gemeinsamer Bereich „Updates“ für Tastatur und App, keine Scrollbalken, Makros mit Profilnamen und lesbarer Makroliste.</p>
       <p><b>0.10.0</b> · Bis zu 8 Profile mit DK-C0.09, Profile hinzufügen und entfernen, aufgeräumte Einstellungen mit Info-Hinweisen, getrennte Updates für Tastatur und App.</p>
       <p><b>0.9.1</b> · Effektvorschau läuft direkt auf der großen Tastatur. Farbe über das Farbfeld oder als Hex, ohne Zusatzfeld.</p>
       <p><b>0.9.0</b> · Lokale Effektvorschau, Profilnamen und Kopien, Makrospeicher, Sicherungsverlauf und App-Einstellungen.</p>
@@ -380,7 +402,7 @@ dialog progress{width:100%;accent-color:var(--accent)} #fwLog{white-space:pre-wr
       <p><b>0.6.0</b> · Desktop-App für Windows und Linux, Mausaktionen und Makroaufnahme.</p>
     </details>
     <p>One 3 SF RGB · WebHID · Vier Ebenen · 16 Makroplätze</p>
-    <p>Inoffizielles Projekt, nicht von Ducky. Braucht die eigene Firmware DK-C0.09 auf der One 3 SF RGB (ältere ab DK-C0.04 mit weniger Funktionen).</p>
+    <p>Inoffizielles Projekt, nicht von Ducky. Braucht die eigene Firmware DK-C0.10 auf der One 3 SF RGB (ältere ab DK-C0.04 mit weniger Funktionen).</p>
   </section>
   <div class="tools">
     <div class="card">
@@ -490,7 +512,7 @@ dialog progress{width:100%;accent-color:var(--accent)} #fwLog{white-space:pre-wr
 <script src="studio.js"></script>
 <script src="renderer.js"></script>
 <script src="comfort.js"></script>
-<script src="kb3d.js"></script>
 <script src="updater.js"></script>
+<script src="automation.js"></script>
 </body>
 </html>

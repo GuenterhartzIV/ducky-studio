@@ -476,23 +476,25 @@ function view(name){
   byId("levels").hidden=name!=="map";
   byId("tester").hidden=name!=="test";
   byId("preferences").hidden=name!=="settings";
+  byId("automation").hidden=name!=="auto";
   document.querySelector("aside").hidden=!config;
   document.querySelector(".tools").hidden=name!=="rgb";
-  for(const [id,active] of Object.entries({configure:config,testTab:name==="test",settings:name==="settings",mapTab:name==="map",macTab:name==="mac",rgbTab:name==="rgb"}))
+  for(const [id,active] of Object.entries({configure:config,testTab:name==="test",autoTab:name==="auto",settings:name==="settings",mapTab:name==="map",macTab:name==="mac",rgbTab:name==="rgb"}))
     byId(id).classList.toggle("active",active);
   byId("guide").textContent={
     map:"Oben eine Taste wählen, unten die neue Funktion anklicken.",
     rgb:"Eine Farbe wählen und einzelne Tasten anklicken.",
     mac:"Oben die Auslösetaste für das Makro wählen.",
     test:"Tasten drücken und die Markierungen prüfen.",
-    settings:"Vorschau der Darstellung."
+    settings:"Vorschau der Darstellung.",
+    auto:"Läuft Live-Licht, zeigt die Tastatur hier die gesendeten Farben."
   }[name];
   notifyChange("");
   if(name==="map")palette(byId("palette").dataset.group||"Basis");
   if(name==="test"){down.clear();showTest(); if(dev)pollMatrix(pollId)}
   updateMap();
 }
-for(const [id,name] of Object.entries({configure:"map",mapTab:"map",testTab:"test",settings:"settings",macTab:"mac",rgbTab:"rgb"}))
+for(const [id,name] of Object.entries({configure:"map",mapTab:"map",testTab:"test",autoTab:"auto",settings:"settings",macTab:"mac",rgbTab:"rgb"}))
   byId(id).onclick=()=>view(name);
 function chooseKey(k){
   if(target) target.el.classList.remove("target");
@@ -514,9 +516,9 @@ for(let i=0;i<16;i++) byId("slot").add(new Option("Makro "+(i+1),i));
 function enableStudio(ok){
   ready=ok;
   for(const id of ["apply","stop","resetKey"])byId(id).disabled=!ok;
-  byId("compat").textContent=ok?(fwLevel>=9?"DK-C0.09 (One 3 SF) · bis zu 8 Profile":fwLevel>=8?"DK-C0.08 (One 3 SF) · Profile und Speicherbestätigung":fwLevel>=7?"DK-C0.07 (One 3 SF) · Text, Tasten, Maus, Profile":fwLevel>=6?"DK-C0.06 (One 3 SF) · Text, Tasten und Maus":"DK-C0.05 (One 3 SF) · nur Text, für Maus DK-C0.06 flashen")+" · 16 gemeinsame Speicherplätze":"Vorschau · Zum Zuweisen DK-C0.05 oder neuer verbinden.";
+  byId("compat").textContent=ok?(fwLevel>=10?"DK-C0.10 (One 3 SF) · bis zu 8 Profile und Live-Licht":fwLevel>=9?"DK-C0.09 (One 3 SF) · bis zu 8 Profile":fwLevel>=8?"DK-C0.08 (One 3 SF) · Profile und Speicherbestätigung":fwLevel>=7?"DK-C0.07 (One 3 SF) · Text, Tasten, Maus, Profile":fwLevel>=6?"DK-C0.06 (One 3 SF) · Text, Tasten und Maus":"DK-C0.05 (One 3 SF) · nur Text, für Maus DK-C0.06 flashen")+" · 16 gemeinsame Speicherplätze":"Vorschau · Zum Zuweisen DK-C0.05 oder neuer verbinden.";
   byId("profiles").hidden=!(ok&&fwLevel>=7);
-  byId("fwNow").textContent=ok?("DK-C0.0"+Math.min(fwLevel,9)+" (One 3 SF)"):"nicht verbunden";
+  byId("fwNow").textContent=ok?(fwLevel>=10?"DK-C0.10 (One 3 SF)":"DK-C0.0"+fwLevel+" (One 3 SF)"):"nicht verbunden";
   if(!ok){profileCount=3;profileMax=3}
   buildProfiles();
   if(!ok){bank=null;showMemory()}
